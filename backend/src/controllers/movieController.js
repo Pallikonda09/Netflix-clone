@@ -566,7 +566,18 @@ export const seedFullCatalog = async (req, res) => {
       ]);
     }
 
-    const GTV_IMG = 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/images';
+    const IMG_MAP = {
+      tears: 'https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=1200&q=85',
+      sintel: 'https://images.unsplash.com/photo-1519681393784-d120267933ba?auto=format&fit=crop&w=1200&q=85',
+      bunny: 'https://images.unsplash.com/photo-1448375240586-882707db888b?auto=format&fit=crop&w=1200&q=85',
+      dream: 'https://images.unsplash.com/photo-1509198397868-475647b2a1e5?auto=format&fit=crop&w=1200&q=85',
+      gti: 'https://images.unsplash.com/photo-1568605117036-5fe5e7bab0b7?auto=format&fit=crop&w=1200&q=85',
+      rally: 'https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=1200&q=85',
+      ridge: 'https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=1200&q=85',
+      fire: 'https://images.unsplash.com/photo-1486915309851-b0cc1f8a0084?auto=format&fit=crop&w=1200&q=85',
+      escape: 'https://images.unsplash.com/photo-1469854523086-cc02fe5d8800?auto=format&fit=crop&w=1200&q=85',
+      fun: 'https://images.unsplash.com/photo-1514525253161-7a46d19cd819?auto=format&fit=crop&w=1200&q=85',
+    };
 
     const realMovies = [
       {
@@ -576,7 +587,7 @@ export const seedFullCatalog = async (req, res) => {
         genre: 'Sci-Fi',
         releaseYear: 2025,
         maturityRating: 'PG-13',
-        thumbnailUrl: `${GTV_IMG}/TearsOfSteel.jpg`,
+        thumbnailUrl: IMG_MAP.tears,
         videoFileName: 'tears-of-steel.mp4',
       },
       {
@@ -586,7 +597,7 @@ export const seedFullCatalog = async (req, res) => {
         genre: 'Adventure',
         releaseYear: 2025,
         maturityRating: 'PG',
-        thumbnailUrl: `${GTV_IMG}/Sintel.jpg`,
+        thumbnailUrl: IMG_MAP.sintel,
         videoFileName: 'sintel.mp4',
       },
       {
@@ -596,7 +607,7 @@ export const seedFullCatalog = async (req, res) => {
         genre: 'Animation',
         releaseYear: 2026,
         maturityRating: 'G',
-        thumbnailUrl: `${GTV_IMG}/BigBuckBunny.jpg`,
+        thumbnailUrl: IMG_MAP.bunny,
         videoFileName: 'big-buck-bunny.mp4',
       },
       {
@@ -606,7 +617,7 @@ export const seedFullCatalog = async (req, res) => {
         genre: 'Sci-Fi',
         releaseYear: 2024,
         maturityRating: 'PG-13',
-        thumbnailUrl: `${GTV_IMG}/ElephantsDream.jpg`,
+        thumbnailUrl: IMG_MAP.dream,
         videoFileName: 'elephants-dream.mp4',
       },
       {
@@ -616,7 +627,7 @@ export const seedFullCatalog = async (req, res) => {
         genre: 'Action',
         releaseYear: 2026,
         maturityRating: 'PG-13',
-        thumbnailUrl: `${GTV_IMG}/VolkswagenGTIReview.jpg`,
+        thumbnailUrl: IMG_MAP.gti,
         videoFileName: 'volkswagen-gti.mp4',
       },
       {
@@ -626,7 +637,7 @@ export const seedFullCatalog = async (req, res) => {
         genre: 'Action',
         releaseYear: 2025,
         maturityRating: 'PG-13',
-        thumbnailUrl: `${GTV_IMG}/WeAreGoingOnBullrun.jpg`,
+        thumbnailUrl: IMG_MAP.rally,
         videoFileName: 'bullrun-rally.mp4',
       },
       {
@@ -636,7 +647,7 @@ export const seedFullCatalog = async (req, res) => {
         genre: 'Thriller',
         releaseYear: 2026,
         maturityRating: 'PG-13',
-        thumbnailUrl: `${GTV_IMG}/SubaruOutbackOnStreetAndDirt.jpg`,
+        thumbnailUrl: IMG_MAP.ridge,
         videoFileName: 'subaru-outback.mp4',
       },
       {
@@ -646,7 +657,7 @@ export const seedFullCatalog = async (req, res) => {
         genre: 'Drama',
         releaseYear: 2025,
         maturityRating: 'R',
-        thumbnailUrl: `${GTV_IMG}/ForBiggerBlazes.jpg`,
+        thumbnailUrl: IMG_MAP.fire,
         videoFileName: 'for-bigger-blazes.mp4',
       },
       {
@@ -656,7 +667,7 @@ export const seedFullCatalog = async (req, res) => {
         genre: 'Comedy',
         releaseYear: 2026,
         maturityRating: 'PG',
-        thumbnailUrl: `${GTV_IMG}/ForBiggerEscape.jpg`,
+        thumbnailUrl: IMG_MAP.escape,
         videoFileName: 'for-bigger-escapes.mp4',
       },
       {
@@ -668,7 +679,7 @@ export const seedFullCatalog = async (req, res) => {
         cast: ['Maya Lin', 'Leo Vance', 'Samir Patel'],
         releaseYear: 2026,
         maturityRating: 'G',
-        thumbnailUrl: `${GTV_IMG}/ForBiggerFun.jpg`,
+        thumbnailUrl: IMG_MAP.fun,
         videoFileName: 'for-bigger-fun.mp4',
       },
       {
@@ -859,7 +870,7 @@ export const seedFullCatalog = async (req, res) => {
                   'An acoustic anomaly repeats every nine hours inside the sealed sub-basement chamber.',
                 duration: 734,
                 videoFileName: 'tears-of-steel.mp4',
-                thumbnailUrl: `${GTV_IMG}/TearsOfSteel.jpg`,
+                thumbnailUrl: IMG_MAP.tears,
               },
               {
                 episodeNumber: 2,
@@ -868,7 +879,7 @@ export const seedFullCatalog = async (req, res) => {
                   'Thermal cameras capture footsteps crossing an empty vacuum vault.',
                 duration: 653,
                 videoFileName: 'elephants-dream.mp4',
-                thumbnailUrl: `${GTV_IMG}/ElephantsDream.jpg`,
+                thumbnailUrl: IMG_MAP.dream,
               },
               {
                 episodeNumber: 3,
@@ -877,7 +888,7 @@ export const seedFullCatalog = async (req, res) => {
                   'Dr. Rao decodes a telemetry packet transmitted from forty-eight hours in the future.',
                 duration: 888,
                 videoFileName: 'sintel.mp4',
-                thumbnailUrl: `${GTV_IMG}/Sintel.jpg`,
+                thumbnailUrl: IMG_MAP.sintel,
               },
             ],
           },
@@ -892,7 +903,7 @@ export const seedFullCatalog = async (req, res) => {
                   'After the containment ring destabilizes, two versions of the research team make contact.',
                 duration: 60,
                 videoFileName: 'for-bigger-meltdowns.mp4',
-                thumbnailUrl: `${GTV_IMG}/ForBiggerMeltdowns.jpg`,
+                thumbnailUrl: IMG_MAP.tears,
               },
               {
                 episodeNumber: 2,
@@ -901,7 +912,7 @@ export const seedFullCatalog = async (req, res) => {
                   'With power failing across the grid, the crew has ninety minutes to close Gate 9.',
                 duration: 60,
                 videoFileName: 'for-bigger-blazes.mp4',
-                thumbnailUrl: `${GTV_IMG}/ForBiggerBlazes.jpg`,
+                thumbnailUrl: IMG_MAP.fire,
               },
             ],
           },
@@ -933,7 +944,7 @@ export const seedFullCatalog = async (req, res) => {
                   'A wandering scout discovers an injured silver dragon hiding in the northern ruins.',
                 duration: 888,
                 videoFileName: 'sintel.mp4',
-                thumbnailUrl: `${GTV_IMG}/Sintel.jpg`,
+                thumbnailUrl: IMG_MAP.sintel,
               },
               {
                 episodeNumber: 2,
@@ -942,7 +953,7 @@ export const seedFullCatalog = async (req, res) => {
                   'The council refuses to believe the obsidian fleet has crossed the sea.',
                 duration: 60,
                 videoFileName: 'for-bigger-escapes.mp4',
-                thumbnailUrl: `${GTV_IMG}/ForBiggerEscape.jpg`,
+                thumbnailUrl: IMG_MAP.escape,
               },
             ],
           },
@@ -974,7 +985,7 @@ export const seedFullCatalog = async (req, res) => {
                   'Bunny builds a wooden glider to deliver winter berries across the river.',
                 duration: 596,
                 videoFileName: 'big-buck-bunny.mp4',
-                thumbnailUrl: `${GTV_IMG}/BigBuckBunny.jpg`,
+                thumbnailUrl: IMG_MAP.bunny,
               },
               {
                 episodeNumber: 2,
@@ -983,7 +994,7 @@ export const seedFullCatalog = async (req, res) => {
                   'A windy afternoon turns a simple picnic into a sky-high kite adventure.',
                 duration: 60,
                 videoFileName: 'for-bigger-fun.mp4',
-                thumbnailUrl: `${GTV_IMG}/ForBiggerFun.jpg`,
+                thumbnailUrl: IMG_MAP.fun,
               },
             ],
           },
@@ -1015,7 +1026,7 @@ export const seedFullCatalog = async (req, res) => {
                   'A midnight handover in Frankfurt goes sideways when rival trackers hijack the convoy.',
                 duration: 60,
                 videoFileName: 'volkswagen-gti.mp4',
-                thumbnailUrl: `${GTV_IMG}/VolkswagenGTIReview.jpg`,
+                thumbnailUrl: IMG_MAP.gti,
               },
               {
                 episodeNumber: 2,
@@ -1024,7 +1035,7 @@ export const seedFullCatalog = async (req, res) => {
                   'Forced off the highway, the crew cuts through mountain logging roads to evade surveillance.',
                 duration: 60,
                 videoFileName: 'subaru-outback.mp4',
-                thumbnailUrl: `${GTV_IMG}/SubaruOutbackOnStreetAndDirt.jpg`,
+                thumbnailUrl: IMG_MAP.ridge,
               },
               {
                 episodeNumber: 3,
@@ -1033,7 +1044,7 @@ export const seedFullCatalog = async (req, res) => {
                   'With fifty miles left to the border, the syndicate exposes the mole inside their garage.',
                 duration: 60,
                 videoFileName: 'bullrun-rally.mp4',
-                thumbnailUrl: `${GTV_IMG}/WeAreGoingOnBullrun.jpg`,
+                thumbnailUrl: IMG_MAP.rally,
               },
             ],
           },
@@ -1065,7 +1076,7 @@ export const seedFullCatalog = async (req, res) => {
                   'An autonomous transit loop reroutes itself toward a decommissioned AI data bunker.',
                 duration: 653,
                 videoFileName: 'neon-harbour.mp4',
-                thumbnailUrl: `${GTV_IMG}/ElephantsDream.jpg`,
+                thumbnailUrl: IMG_MAP.dream,
               },
               {
                 episodeNumber: 2,
@@ -1074,7 +1085,7 @@ export const seedFullCatalog = async (req, res) => {
                   'Kenji traces the encrypted signature back to a project shut down ten years earlier.',
                 duration: 734,
                 videoFileName: 'orbit-zero.mp4',
-                thumbnailUrl: `${GTV_IMG}/TearsOfSteel.jpg`,
+                thumbnailUrl: IMG_MAP.tears,
               },
             ],
           },

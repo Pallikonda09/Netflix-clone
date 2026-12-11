@@ -13,15 +13,13 @@ if (!fs.existsSync(videosDir)) {
   fs.mkdirSync(videosDir, { recursive: true });
 }
 
-const GTV_SAMPLE = 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample';
-
-// 20 Movies + TV Series episode streams
+// 20 Movies + TV Series episode streams (verified working public MP4 mirrors)
 const VIDEOS = [
   {
     file: 'tears-of-steel.mp4',
     title: 'Tears of Steel',
     urls: [
-      `${GTV_SAMPLE}/TearsOfSteel.mp4`,
+      'https://archive.org/download/Tears-of-Steel/tears_of_steel_720p.mp4',
       'https://media.w3.org/2010/05/sintel/trailer_hd.mp4',
     ],
   },
@@ -29,7 +27,6 @@ const VIDEOS = [
     file: 'sintel.mp4',
     title: 'Sintel',
     urls: [
-      `${GTV_SAMPLE}/Sintel.mp4`,
       'https://media.w3.org/2010/05/sintel/trailer_hd.mp4',
       'https://download.blender.org/durian/trailer/sintel_trailer-480p.mp4',
     ],
@@ -38,15 +35,15 @@ const VIDEOS = [
     file: 'big-buck-bunny.mp4',
     title: 'Big Buck Bunny',
     urls: [
-      `${GTV_SAMPLE}/BigBuckBunny.mp4`,
       'https://media.w3.org/2010/05/bunny/movie.mp4',
+      'https://media.w3.org/2010/05/bunny/trailer.mp4',
     ],
   },
   {
     file: 'elephants-dream.mp4',
     title: 'Elephants Dream',
     urls: [
-      `${GTV_SAMPLE}/ElephantsDream.mp4`,
+      'https://archive.org/download/ElephantsDream/ed_1024_512kb.mp4',
       'https://media.w3.org/2010/05/video/movie_300.mp4',
     ],
   },
@@ -54,7 +51,7 @@ const VIDEOS = [
     file: 'volkswagen-gti.mp4',
     title: 'Apex Velocity',
     urls: [
-      `${GTV_SAMPLE}/VolkswagenGTIReview.mp4`,
+      'https://media.w3.org/2010/05/video/movie_300.mp4',
       'https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4',
     ],
   },
@@ -62,15 +59,15 @@ const VIDEOS = [
     file: 'bullrun-rally.mp4',
     title: 'Continental Rally',
     urls: [
-      `${GTV_SAMPLE}/WeAreGoingOnBullrun.mp4`,
       'https://media.w3.org/2010/05/bunny/trailer.mp4',
+      'https://vjs.zencdn.net/v/oceans.mp4',
     ],
   },
   {
     file: 'subaru-outback.mp4',
     title: 'Wilderness Ridge',
     urls: [
-      `${GTV_SAMPLE}/SubaruOutbackOnStreetAndDirt.mp4`,
+      'https://vjs.zencdn.net/v/oceans.mp4',
       'https://media.w3.org/2010/05/video/movie_300.mp4',
     ],
   },
@@ -78,39 +75,39 @@ const VIDEOS = [
     file: 'for-bigger-blazes.mp4',
     title: 'Inferno Line',
     urls: [
-      `${GTV_SAMPLE}/ForBiggerBlazes.mp4`,
       'https://media.w3.org/2010/05/sintel/trailer_hd.mp4',
+      'https://download.blender.org/durian/trailer/sintel_trailer-480p.mp4',
     ],
   },
   {
     file: 'for-bigger-escapes.mp4',
     title: 'The Great Escape Plan',
     urls: [
-      `${GTV_SAMPLE}/ForBiggerEscapes.mp4`,
       'https://media.w3.org/2010/05/bunny/trailer.mp4',
+      'https://media.w3.org/2010/05/bunny/movie.mp4',
     ],
   },
   {
     file: 'for-bigger-fun.mp4',
     title: 'Sunday Carnival',
     urls: [
-      `${GTV_SAMPLE}/ForBiggerFun.mp4`,
       'https://media.w3.org/2010/05/bunny/movie.mp4',
+      'https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4',
     ],
   },
   {
     file: 'for-bigger-joyrides.mp4',
-    title: 'Night Circuit',
+    title: 'Last Train Home',
     urls: [
-      `${GTV_SAMPLE}/ForBiggerJoyrides.mp4`,
       'https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4',
+      'https://vjs.zencdn.net/v/oceans.mp4',
     ],
   },
   {
     file: 'for-bigger-meltdowns.mp4',
     title: 'Parallel Breach',
     urls: [
-      `${GTV_SAMPLE}/ForBiggerMeltdowns.mp4`,
+      'https://download.blender.org/durian/trailer/sintel_trailer-480p.mp4',
       'https://media.w3.org/2010/05/sintel/trailer_hd.mp4',
     ],
   },
@@ -118,7 +115,7 @@ const VIDEOS = [
     file: 'orbit-zero.mp4',
     title: 'Orbit Zero',
     urls: [
-      `${GTV_SAMPLE}/TearsOfSteel.mp4`,
+      'https://archive.org/download/Tears-of-Steel/tears_of_steel_720p.mp4',
       'https://media.w3.org/2010/05/sintel/trailer_hd.mp4',
     ],
   },
@@ -126,7 +123,7 @@ const VIDEOS = [
     file: 'neon-harbour.mp4',
     title: 'Neon Harbour',
     urls: [
-      `${GTV_SAMPLE}/ElephantsDream.mp4`,
+      'https://archive.org/download/ElephantsDream/ed_1024_512kb.mp4',
       'https://media.w3.org/2010/05/video/movie_300.mp4',
     ],
   },
@@ -134,15 +131,15 @@ const VIDEOS = [
     file: 'shadow-protocol.mp4',
     title: 'Shadow Protocol',
     urls: [
-      `${GTV_SAMPLE}/ForBiggerBlazes.mp4`,
       'https://media.w3.org/2010/05/sintel/trailer_hd.mp4',
+      'https://vjs.zencdn.net/v/oceans.mp4',
     ],
   },
   {
     file: 'glass-ocean.mp4',
     title: 'Glass Ocean',
     urls: [
-      `${GTV_SAMPLE}/Sintel.mp4`,
+      'https://vjs.zencdn.net/v/oceans.mp4',
       'https://media.w3.org/2010/05/sintel/trailer_hd.mp4',
     ],
   },
@@ -150,15 +147,15 @@ const VIDEOS = [
     file: 'saffron-road.mp4',
     title: 'Saffron Road',
     urls: [
-      `${GTV_SAMPLE}/WeAreGoingOnBullrun.mp4`,
       'https://media.w3.org/2010/05/bunny/trailer.mp4',
+      'https://media.w3.org/2010/05/video/movie_300.mp4',
     ],
   },
   {
     file: 'midnight-signal.mp4',
     title: 'Midnight Signal',
     urls: [
-      `${GTV_SAMPLE}/ForBiggerMeltdowns.mp4`,
+      'https://download.blender.org/durian/trailer/sintel_trailer-480p.mp4',
       'https://media.w3.org/2010/05/video/movie_300.mp4',
     ],
   },
@@ -166,16 +163,16 @@ const VIDEOS = [
     file: 'paper-planets.mp4',
     title: 'Paper Planets',
     urls: [
-      `${GTV_SAMPLE}/BigBuckBunny.mp4`,
       'https://media.w3.org/2010/05/bunny/movie.mp4',
+      'https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4',
     ],
   },
   {
     file: 'monsoon-express.mp4',
     title: 'Monsoon Express',
     urls: [
-      `${GTV_SAMPLE}/ForBiggerEscapes.mp4`,
-      'https://media.w3.org/2010/05/bunny/trailer.mp4',
+      'https://media.w3.org/2010/05/video/movie_300.mp4',
+      'https://vjs.zencdn.net/v/oceans.mp4',
     ],
   },
 ];
