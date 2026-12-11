@@ -1,12 +1,17 @@
-
-
 import express from 'express';
-import { registerUser,loginUser } from '../controllers/authController.js';
+import {
+  registerUser,
+  loginUser,
+  logoutUser,
+  changePassword,
+} from '../controllers/authController.js';
+import { protect } from '../middleware/authMiddleware.js';
 
 const router = express.Router();
 
-// Make sure this is .post and NOT .get
 router.post('/register', registerUser);
-router.post('/login',loginUser)
+router.post('/login', loginUser);
+router.post('/logout', protect, logoutUser);
+router.put('/change-password', protect, changePassword);
 
 export default router;

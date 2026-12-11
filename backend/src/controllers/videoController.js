@@ -3,10 +3,13 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import Progress from '../models/Progress.js';
 import Movie from '../models/Movie.js';
+import { verifyPlaybackEntitlement } from '../middleware/subscriptionMiddleware.js';
+import { getFallbackVideoUrl } from '../utils/videoCatalogFallback.js';
 
 // ES Module trick to get the current directory
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
+
 export const streamVideo = async (req, res) => {
   try {
     // 1. Get the movieId from the URL and find the movie in MongoDB
@@ -17,39 +20,93 @@ export const streamVideo = async (req, res) => {
       return res.status(404).json({ message: 'Movie not found in catalog' });
     }
 
-    // 2. Build the path dynamically using the filename stored in MongoDB
-    const videoPath = path.join(__dirname, '../../videos', movie.videoFileName);
+    const entitlement = await verifyPlaybackEntitlement({
+      user: req.user,
+      isPremiumContent: Boolean(movie.isFeatured),
+    });
+    if (!entitlement.allowed) {
+      return res.status(entitlement.status).json({
+        code: entitlement.code,
+        message: entitlement.message,
+      });
+    }
+    res.setHeader('X-Stream-Max-Quality', entitlement.maxQuality || '720p');
 
-    // 3. Check if the physical video file exists on disk
-    if (!fs.existsSync(videoPath)) {
-      return res.status(404).json({ message: 'Video file not found on server' });
+    const rawVideoRef = movie.videoFileName || movie.fileName || movie.videoUrl || '';
+
+    // 2. Redirect to external CDN only when fallback=true is NOT requested
+    if (req.query.fallback !== 'true' && /^https?:\/\//i.test(rawVideoRef)) {
+      return res.redirect(302, rawVideoRef.trim());
     }
 
-    // 4. Get file size and handle HTTP Range streaming
+    // 3. Scan backend/videos for available local video files
+    const videosDir = path.join(__dirname, '../../videos');
+    const localVideoFiles = fs.existsSync(videosDir)
+      ? fs.readdirSync(videosDir).filter((file) => /\.(mp4|webm|mkv)$/i.test(file))
+      : [];
+
+    if (localVideoFiles.length === 0) {
+      // Cloud/Render deployment without backend/videos/: redirect to public HTTPS MP4 fallback
+      return res.redirect(302, getFallbackVideoUrl(rawVideoRef, movieId));
+    }
+
+    // 4. Use exact local filename if present, otherwise alternate across available local files
+    let videoPath = '';
+    if (rawVideoRef && !/^https?:\/\//i.test(rawVideoRef)) {
+      const safeName = path.basename(rawVideoRef);
+      const exactPath = path.join(videosDir, safeName);
+      if (fs.existsSync(exactPath)) {
+        videoPath = exactPath;
+      }
+    }
+
+    if (!videoPath) {
+      const idSeed = String(movieId)
+        .split('')
+        .reduce((acc, ch) => acc + ch.charCodeAt(0), 0);
+      const chosenFile = localVideoFiles[idSeed % localVideoFiles.length];
+      videoPath = path.join(videosDir, chosenFile);
+    }
+
+    // 5. Get file size and handle HTTP 206 Range streaming
     const videoStat = fs.statSync(videoPath);
     const fileSize = videoStat.size;
     const videoRange = req.headers.range;
 
     if (videoRange) {
-      const parts = videoRange.replace(/bytes=/, "").split("-");
+      const parts = videoRange.replace(/bytes=/, '').split('-');
       const start = parseInt(parts[0], 10);
       const CHUNK_SIZE = 10 ** 6; // 1MB
-      const end = Math.min(start + CHUNK_SIZE, fileSize - 1);
+      const requestedEnd = parts[1] ? parseInt(parts[1], 10) : NaN;
+      const end = !Number.isNaN(requestedEnd)
+        ? Math.min(requestedEnd, fileSize - 1)
+        : Math.min(start + CHUNK_SIZE, fileSize - 1);
+
+      if (Number.isNaN(start) || start < 0 || start >= fileSize || end < start) {
+        return res
+          .status(416)
+          .set('Content-Range', `bytes */${fileSize}`)
+          .json({ message: 'Requested range not satisfiable' });
+      }
+
       const contentLength = end - start + 1;
 
       const headers = {
-        "Content-Range": `bytes ${start}-${end}/${fileSize}`,
-        "Accept-Ranges": "bytes",
-        "Content-Length": contentLength,
-        "Content-Type": "video/mp4",
+        'Content-Range': `bytes ${start}-${end}/${fileSize}`,
+        'Accept-Ranges': 'bytes',
+        'Content-Length': contentLength,
+        'Content-Type': 'video/mp4',
+        'Cross-Origin-Resource-Policy': 'cross-origin',
       };
 
       res.writeHead(206, headers);
       fs.createReadStream(videoPath, { start, end }).pipe(res);
     } else {
       const headers = {
-        "Content-Length": fileSize,
-        "Content-Type": "video/mp4",
+        'Accept-Ranges': 'bytes',
+        'Content-Length': fileSize,
+        'Content-Type': 'video/mp4',
+        'Cross-Origin-Resource-Policy': 'cross-origin',
       };
 
       res.writeHead(200, headers);
@@ -61,21 +118,17 @@ export const streamVideo = async (req, res) => {
   }
 };
 
-
 export const saveProgress = async (req, res) => {
   try {
     const { videoId, timestamp } = req.body;
-    const userId = req.user.id; // Our bouncer gives us this!
+    const userId = req.user.id;
 
-    // Look to see if they already started watching this movie before
     let progress = await Progress.findOne({ userId, videoId });
 
     if (progress) {
-      // If yes, just update the time
       progress.timestamp = timestamp;
       await progress.save();
     } else {
-      // If no, create a new record
       progress = await Progress.create({ userId, videoId, timestamp });
     }
 
@@ -86,17 +139,12 @@ export const saveProgress = async (req, res) => {
   }
 };
 
-
 export const getProgress = async (req, res) => {
   try {
-    // Get the videoId from the URL (e.g., /api/video/progress/test-movie-123)
-    const { videoId } = req.params; 
+    const { videoId } = req.params;
     const userId = req.user.id;
 
-    // Search for their saved progress
     const progress = await Progress.findOne({ userId, videoId });
-
-    // If they have watched it before, send their timestamp. If not, send 0 (start from beginning).
     const timestamp = progress ? progress.timestamp : 0;
 
     res.status(200).json({ timestamp });
@@ -106,22 +154,19 @@ export const getProgress = async (req, res) => {
   }
 };
 
-
 export const getContinueWatching = async (req, res) => {
   try {
     const userId = req.user.id;
 
-    // Fetch all progress for this user, attach full movie details, newest first
     const continueWatching = await Progress.find({ userId })
       .populate('videoId')
       .sort({ updatedAt: -1 });
 
-    // Filter out any old test records (like "test-movie-123") that don't match a real movie
-    const validMovies = continueWatching.filter(item => item.videoId !== null);
+    const validMovies = continueWatching.filter((item) => item.videoId !== null);
 
     res.status(200).json({
       count: validMovies.length,
-      continueWatching: validMovies
+      continueWatching: validMovies,
     });
   } catch (error) {
     console.error('Error fetching continue watching:', error);

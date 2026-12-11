@@ -1,43 +1,111 @@
 import Session from '../models/Session.js';
+import User from '../models/User.js';
 
+// GET /api/sessions - List active sessions and recent login history for the current user
 export const getMySessions = async (req, res) => {
   try {
-    // Search the database for all sessions belonging to this specific user
-    const activeSessions = await Session.find({ userId: req.user.id });
+    const now = new Date();
+    const [activeSessions, recentSessions] = await Promise.all([
+      Session.find({
+        userId: req.user._id,
+        isActive: true,
+        expiresAt: { $gt: now },
+      })
+        .select('-deviceFingerprint')
+        .sort({ lastActivityAt: -1 }),
+      Session.find({ userId: req.user._id })
+        .select('-deviceFingerprint')
+        .sort({ loginAt: -1 })
+        .limit(15),
+    ]);
 
-    // Send the list back to the user
-    res.status(200).json({
-      message: 'Sessions retrieved successfully',
-      count: activeSessions.length,
-      sessions: activeSessions
+    const formatSession = (s) => ({
+      ...s.toObject(),
+      isCurrent: req.sessionId === s._id.toString(),
+    });
+
+    res.json({
+      sessions: activeSessions.map(formatSession),
+      recentHistory: recentSessions.map(formatSession),
+      securityAlertsEnabled: req.user?.securityAlertsEnabled !== false,
     });
   } catch (error) {
-    console.error('Error fetching sessions:', error);
-    res.status(500).json({ message: 'Server error while fetching sessions' });
+    console.error('Get sessions error:', error);
+    res.status(500).json({ message: 'Failed to load active sessions' });
   }
 };
 
-export const revokeSession = async (req, res) => {
+// PATCH /api/sessions/alert-preference - Enable/disable new-device security alert emails
+export const updateAlertPreference = async (req, res) => {
   try {
-    // 1. Get the specific session ID from the URL (e.g., /api/sessions/12345)
-    const { sessionId } = req.params;
-
-    // 2. Find the session in the database
-    // We also check req.user.id to ensure a user can only delete THEIR OWN sessions!
-    const session = await Session.findOne({ _id: sessionId, userId: req.user.id });
-
-    if (!session) {
-      return res.status(404).json({ message: 'Session not found or not yours' });
+    const { securityAlertsEnabled } = req.body;
+    if (typeof securityAlertsEnabled !== 'boolean') {
+      return res.status(400).json({ message: 'securityAlertsEnabled boolean is required' });
     }
 
-    // 3. Mark it as invalid (Remote Logout)
-    session.isValid = false;
+    const updated = await User.findByIdAndUpdate(
+      req.user._id,
+      { $set: { securityAlertsEnabled } },
+      { new: true }
+    ).select('securityAlertsEnabled');
+
+    res.json({
+      message: `Security alert emails ${updated.securityAlertsEnabled ? 'enabled' : 'disabled'}`,
+      securityAlertsEnabled: updated.securityAlertsEnabled,
+    });
+  } catch (error) {
+    console.error('Update alert preference error:', error);
+    res.status(500).json({ message: 'Failed to update security alert preference' });
+  }
+};
+
+// DELETE /api/sessions/:sessionId - Revoke a single device session
+export const revokeSession = async (req, res) => {
+  try {
+    const { sessionId } = req.params;
+    const session = await Session.findOne({ _id: sessionId, userId: req.user._id });
+
+    if (!session) {
+      return res.status(404).json({ message: 'Session not found' });
+    }
+
+    session.isActive = false;
+    session.logoutAt = new Date();
     await session.save();
 
-    res.status(200).json({ message: 'Session revoked successfully!' });
-
+    res.json({
+      message: 'Session revoked',
+      revokedCurrent: req.sessionId === session._id.toString(),
+    });
   } catch (error) {
-    console.error('Error revoking session:', error);
-    res.status(500).json({ message: 'Server error while revoking session' });
+    console.error('Revoke session error:', error);
+    res.status(500).json({ message: 'Failed to revoke session' });
+  }
+};
+
+// DELETE /api/sessions - Log out of all other devices (or all devices if ?includeCurrent=true)
+export const revokeAllOtherSessions = async (req, res) => {
+  try {
+    const includeCurrent = req.query.includeCurrent === 'true';
+    const filter = { userId: req.user._id, isActive: true };
+
+    if (!includeCurrent && req.sessionId) {
+      filter._id = { $ne: req.sessionId };
+    }
+
+    const result = await Session.updateMany(filter, {
+      isActive: false,
+      logoutAt: new Date(),
+    });
+
+    res.json({
+      message: includeCurrent
+        ? 'Logged out of all devices'
+        : 'Logged out of all other devices',
+      revokedCount: result.modifiedCount,
+    });
+  } catch (error) {
+    console.error('Revoke all sessions error:', error);
+    res.status(500).json({ message: 'Failed to revoke sessions' });
   }
 };
