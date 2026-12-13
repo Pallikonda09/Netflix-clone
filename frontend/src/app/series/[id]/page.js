@@ -5,6 +5,7 @@ import Image from 'next/image';
 import { useParams, useRouter } from 'next/navigation';
 import Navbar from '../../../components/Navbar';
 import VideoPlayer from '../../../components/VideoPlayer';
+import SubscriptionRequiredModal from '../../../components/SubscriptionRequiredModal';
 import { resolveMovieArtwork } from '../../../lib/titleArtwork';
 import { useToast } from '../../../components/ui/ToastProvider';
 
@@ -31,6 +32,10 @@ export default function SeriesDetailPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [playerState, setPlayerState] = useState(null);
+  const [subscription, setSubscription] = useState(null);
+  const [billingPlans, setBillingPlans] = useState([]);
+  const [subscriptionChecked, setSubscriptionChecked] = useState(false);
+  const [paywallTitle, setPaywallTitle] = useState('');
 
   const fetchSeriesTree = useCallback(
     async (authToken, profileId) => {
@@ -83,14 +88,25 @@ export default function SeriesDetailPage() {
 
       const init = async () => {
         try {
-          const pRes = await fetch(`${API_URL}/api/profiles`, {
-            headers: { Authorization: `Bearer ${storedToken}` },
-          });
+          const [pRes, bRes] = await Promise.all([
+            fetch(`${API_URL}/api/profiles`, {
+              headers: { Authorization: `Bearer ${storedToken}` },
+            }),
+            fetch(`${API_URL}/api/billing/status`, {
+              headers: { Authorization: `Bearer ${storedToken}` },
+            }),
+          ]);
           if (pRes.status === 401) {
             localStorage.removeItem('token');
             router.replace('/login');
             return;
           }
+          if (bRes.ok) {
+            const bData = await bRes.json();
+            setSubscription(bData.subscription || null);
+            setBillingPlans(bData.plans || []);
+          }
+          setSubscriptionChecked(true);
           const pData = await pRes.json();
           const loadedProfiles = pData.profiles || [];
           setProfiles(loadedProfiles);
@@ -122,7 +138,18 @@ export default function SeriesDetailPage() {
     allEpisodes[0] ||
     null;
 
+  const hasActiveSubscription =
+    user?.role === 'admin' || subscription?.status === 'active';
+
   const launchEpisode = (episode) => {
+    if (subscriptionChecked && !hasActiveSubscription) {
+      toast.error(
+        'Active subscription required to stream episodes. Choose a plan!',
+        'Membership Required'
+      );
+      setPaywallTitle(series?.title || episode?.title || 'this series');
+      return;
+    }
     const idx = allEpisodes.findIndex((ep) => ep._id === episode._id);
     const nextEp = idx !== -1 && idx + 1 < allEpisodes.length ? allEpisodes[idx + 1] : null;
     setPlayerState({
@@ -361,6 +388,12 @@ export default function SeriesDetailPage() {
           )
         )}
       </main>
+
+      <SubscriptionRequiredModal
+        title={paywallTitle}
+        plans={billingPlans}
+        onClose={() => setPaywallTitle('')}
+      />
 
       {playerState && activeProfile && (
         <VideoPlayer

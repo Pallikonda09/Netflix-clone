@@ -14,6 +14,7 @@ import MovieDetailModal from '../components/MovieDetailModal';
 import VideoPlayer from '../components/VideoPlayer';
 import SeriesModal from '../components/SeriesModal.js';
 import PublicHomeShowcase from '../components/PublicHomeShowcase';
+import SubscriptionRequiredModal from '../components/SubscriptionRequiredModal';
 
 const MATURITY_ORDER = ['G', 'PG', 'PG-13', 'R', 'NC-17'];
 
@@ -76,6 +77,10 @@ export default function BrowsePage() {
   const [seriesRefreshKey, setSeriesRefreshKey] = useState(0);
   const [seedingCatalog, setSeedingCatalog] = useState(false);
   const [playerState, setPlayerState] = useState(null);
+  const [subscription, setSubscription] = useState(null);
+  const [billingPlans, setBillingPlans] = useState([]);
+  const [subscriptionChecked, setSubscriptionChecked] = useState(false);
+  const [paywallTitle, setPaywallTitle] = useState('');
 
   // Hero Carousel
   const [heroIndex, setHeroIndex] = useState(0);
@@ -301,11 +306,14 @@ export default function BrowsePage() {
     async (storedToken) => {
       setLoading(true);
       try {
-        const [moviesRes, profilesRes] = await Promise.all([
+        const [moviesRes, profilesRes, billingRes] = await Promise.all([
           fetch(`${API_URL}/api/movies`, {
             headers: { Authorization: `Bearer ${storedToken}` },
           }),
           fetch(`${API_URL}/api/profiles`, {
+            headers: { Authorization: `Bearer ${storedToken}` },
+          }),
+          fetch(`${API_URL}/api/billing/status`, {
             headers: { Authorization: `Bearer ${storedToken}` },
           }),
         ]);
@@ -315,6 +323,13 @@ export default function BrowsePage() {
           router.replace('/login');
           return;
         }
+
+        if (billingRes.ok) {
+          const bData = await billingRes.json();
+          setSubscription(bData.subscription || null);
+          setBillingPlans(bData.plans || []);
+        }
+        setSubscriptionChecked(true);
 
         const moviesData = await moviesRes.json();
         const profilesData = await profilesRes.json();
@@ -416,16 +431,36 @@ export default function BrowsePage() {
     [seriesList]
   );
 
-  const handlePlayMovie = useCallback((movieObj) => {
-    setPlayerState({
-      media: movieObj,
-      contentType: 'movie',
-      seriesId: null,
-      seriesTitle: '',
-      nextEpisode: null,
-      allEpisodes: [],
-    });
-  }, []);
+  const hasActiveSubscription =
+    user?.role === 'admin' || subscription?.status === 'active';
+
+  const requireSubscriptionForTitle = useCallback(
+    (titleText) => {
+      if (!subscriptionChecked || hasActiveSubscription) return true;
+      globalToast.error(
+        'Active subscription required to stream. Choose a plan to watch!',
+        'Membership Required'
+      );
+      setPaywallTitle(titleText || 'this title');
+      return false;
+    },
+    [globalToast, hasActiveSubscription, subscriptionChecked]
+  );
+
+  const handlePlayMovie = useCallback(
+    (movieObj) => {
+      if (!requireSubscriptionForTitle(movieObj?.title)) return;
+      setPlayerState({
+        media: movieObj,
+        contentType: 'movie',
+        seriesId: null,
+        seriesTitle: '',
+        nextEpisode: null,
+        allEpisodes: [],
+      });
+    },
+    [requireSubscriptionForTitle]
+  );
 
   const handleItemAction = useCallback(
     (item) => {
@@ -450,6 +485,7 @@ export default function BrowsePage() {
   );
 
   const handlePlayEpisodeFromModal = ({ episode, series, nextEpisode, allEpisodes }) => {
+    if (!requireSubscriptionForTitle(series?.title || episode?.title)) return;
     setPlayerState({
       media: episode,
       contentType: 'episode',
@@ -475,6 +511,7 @@ export default function BrowsePage() {
   };
 
   const handleResumeContinueWatchingItem = async (item) => {
+    if (!requireSubscriptionForTitle(item?.videoId?.title)) return;
     if (item.contentType === 'episode' && item.videoId?.seriesId) {
       try {
         const res = await fetch(
@@ -766,6 +803,32 @@ export default function BrowsePage() {
       />
 
       <main className="flex-1 w-full max-w-[1440px] mx-auto px-4 sm:px-8 lg:px-12 pt-5 pb-16 space-y-10">
+        {/* Subscription Required Banner for New / Unsubscribed Members */}
+        {subscriptionChecked && !hasActiveSubscription && (
+          <div className="animate-rise rounded-2xl border border-amber-500/35 bg-gradient-to-r from-red-600/20 via-amber-500/15 to-zinc-950 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-lg">
+            <div className="space-y-1">
+              <div className="flex items-center gap-2">
+                <span className="text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30">
+                  Subscription Required
+                </span>
+                <span className="text-xs font-bold text-white">
+                  Unlock Streaming on AdiCinemas
+                </span>
+              </div>
+              <p className="text-xs text-zinc-300">
+                Browse the catalog freely, then activate a Basic (₹199/mo), Standard (₹499/mo), or Premium (₹649/mo) plan to play movies & TV episodes.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => router.push('/billing')}
+              className="btn-press self-start sm:self-auto px-5 py-2.5 rounded-xl bg-gradient-to-r from-red-600 to-amber-500 text-xs font-extrabold text-white shadow-lg shadow-red-600/25 cursor-pointer shrink-0"
+            >
+              Choose a Plan →
+            </button>
+          </div>
+        )}
+
         {/* Cinematic Hero Billboard (Home tab when not searching) */}
         {activeTab === 'home' && !isSearchMode && currentHero && (
           <section
@@ -1699,6 +1762,13 @@ export default function BrowsePage() {
           onPlayEpisode={handlePlayEpisodeFromModal}
         />
       )}
+
+      {/* Subscription Required Paywall Modal */}
+      <SubscriptionRequiredModal
+        title={paywallTitle}
+        plans={billingPlans}
+        onClose={() => setPaywallTitle('')}
+      />
 
       {/* Unified Movie & Episode Video Player */}
       {playerState && activeProfile && (
