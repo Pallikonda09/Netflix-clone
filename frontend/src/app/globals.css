@@ -193,4 +193,6 @@
 @utility animate-fade-up-delay-1 { animation: rise 0.6s var(--ease-out-expo) 0.12s both; }
 @utility animate-fade-up-delay-2 { animation: rise 0.6s var(--ease-out-expo) 0.24s both; }
 @utility animate-scale-in { animation: var(--animate-pop); }
-@utility animate-ambient { animation: none; }
+@utility animate-ambient {
+  animation: pulseGlow 4s ease-in-out infinite;
+}

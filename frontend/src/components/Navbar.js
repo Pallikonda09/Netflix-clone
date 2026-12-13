@@ -48,6 +48,23 @@ export default function Navbar({
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
+  // Guard browser back/forward cache (bfcache) and cross-tab sign-out
+  useEffect(() => {
+    const verifyAuthPresent = () => {
+      try {
+        if (!localStorage.getItem('token')) {
+          window.location.replace('/login');
+        }
+      } catch {}
+    };
+    window.addEventListener('pageshow', verifyAuthPresent);
+    window.addEventListener('storage', verifyAuthPresent);
+    return () => {
+      window.removeEventListener('pageshow', verifyAuthPresent);
+      window.removeEventListener('storage', verifyAuthPresent);
+    };
+  }, []);
+
   useEffect(() => {
     const handleOutside = (e) => {
       if (menuRef.current && !menuRef.current.contains(e.target)) {
@@ -177,7 +194,7 @@ export default function Navbar({
                   setSearchOpen((prev) => !prev);
                   setTimeout(() => searchInputRef.current?.focus(), 40);
                 }}
-                aria-label="Toggle AI search"
+                aria-label="Toggle search"
                 className="text-zinc-300 hover:text-white transition cursor-pointer shrink-0"
               >
                 <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -193,7 +210,7 @@ export default function Navbar({
                     type="text"
                     value={searchValue}
                     onChange={(e) => onSearchChange(e.target.value)}
-                    placeholder="Ask AI or search titles... ( / )"
+                    placeholder="Search moods or titles... ( / )"
                     className="ml-2 w-full bg-transparent text-xs text-white placeholder:text-zinc-500 focus:outline-none"
                   />
                   {searching ? (

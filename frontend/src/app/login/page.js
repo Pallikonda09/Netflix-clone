@@ -1,7 +1,7 @@
 
 // 'use client';
 
-// import { useId, useMemo, useState } from 'react';
+// import { useEffect, useId, useMemo, useState } from 'react';
 // import { useRouter } from 'next/navigation';
 
 // /* ---------- Showcase "posters" (abstract, no copyrighted art) ---------- */
@@ -319,7 +319,8 @@
 
 'use client';
 
-import { useId, useMemo, useState } from 'react';
+import { Suspense, useEffect, useId, useMemo, useState } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useToast, queueToast } from '../../components/ui/ToastProvider';
 
 /* ---------- Showcase posters ---------- */
@@ -401,10 +402,13 @@ function clearAuth() {
 }
 
 /* ---------- Page ---------- */
-export default function LoginPage() {
+function LoginContent() {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const initialRegister = searchParams.get('mode') === 'register';
   const uid = useId();
   const { toast } = useToast();
-  const [isRegister, setIsRegister] = useState(false);
+  const [isRegister, setIsRegister] = useState(initialRegister);
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -412,6 +416,35 @@ export default function LoginPage() {
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [loading, setLoading] = useState(false);
+  const [checkingSession, setCheckingSession] = useState(true);
+
+  useEffect(() => {
+    const redirectIfAuthenticated = () => {
+      try {
+        const existingToken = localStorage.getItem('token');
+        if (existingToken) {
+          const rawUser = localStorage.getItem('user');
+          const parsedUser = rawUser ? JSON.parse(rawUser) : null;
+          window.location.replace(parsedUser?.role === 'admin' ? '/admin' : '/');
+          return true;
+        }
+      } catch {
+        // Ignore storage errors and show login form
+      }
+      setCheckingSession(false);
+      return false;
+    };
+
+    const t = setTimeout(redirectIfAuthenticated, 0);
+    const onPageShow = () => {
+      redirectIfAuthenticated();
+    };
+    window.addEventListener('pageshow', onPageShow);
+    return () => {
+      clearTimeout(t);
+      window.removeEventListener('pageshow', onPageShow);
+    };
+  }, []);
 
   const strength = useMemo(() => strengthOf(password), [password]);
 
@@ -470,8 +503,8 @@ export default function LoginPage() {
       queueToast(successMsg, 'success', isRegister ? 'Welcome!' : 'Signed In');
       toast.success(successMsg, isRegister ? 'Welcome!' : 'Signed In');
 
-      // Full navigation so navbar/layout re-read the new auth state
-      window.location.assign(data.user?.role === 'admin' ? '/admin' : '/');
+      // Replace /login in browser history so Back button does not bounce back to login
+      window.location.replace(data.user?.role === 'admin' ? '/admin' : '/');
     } catch (err) {
       const msg = err.message || 'Something went wrong. Check your connection and try again.';
       setError(msg);
@@ -486,10 +519,32 @@ export default function LoginPage() {
       active ? 'bg-white text-zinc-900 shadow' : 'text-zinc-400 hover:text-white'
     }`;
 
+  if (checkingSession) {
+    return (
+      <main className="min-h-screen bg-ink text-white flex items-center justify-center">
+        <div className="flex items-center gap-2.5 text-xs font-semibold text-zinc-400">
+          <Spinner />
+          <span>Checking session...</span>
+        </div>
+      </main>
+    );
+  }
+
   return (
-    <main className="grid min-h-screen bg-ink text-white lg:grid-cols-[1.1fr_1fr]">
-      {/* Left: poster reel (desktop only) */}
-      <section className="relative hidden overflow-hidden border-r border-line bg-surface lg:block">
+    <main className="relative grid min-h-screen bg-ink text-white xl:grid-cols-[1.1fr_1fr] overflow-hidden">
+      {/* Small / <=1024px Cinematic Ambient Backdrop (hidden on xl desktop split view) */}
+      <div className="pointer-events-none absolute inset-0 xl:hidden overflow-hidden" aria-hidden="true">
+        <div className="reel-mask absolute -inset-12 grid -rotate-6 grid-cols-2 sm:grid-cols-3 gap-3 opacity-30 blur-[1px]">
+          <PosterColumn items={POSTERS.slice(0, 4)} className="animate-reel-up" />
+          <PosterColumn items={POSTERS.slice(4, 8)} className="animate-reel-down mt-8" />
+          <PosterColumn items={[...POSTERS].reverse().slice(0, 4)} className="hidden sm:flex animate-reel-up" />
+        </div>
+        <div className="absolute inset-0 bg-gradient-to-b from-ink/85 via-ink/75 to-ink" />
+        <div className="absolute -top-24 left-1/2 -translate-x-1/2 w-[520px] h-[320px] rounded-full bg-red-600/20 blur-3xl" />
+      </div>
+
+      {/* Left: poster reel (xl desktop split view) */}
+      <section className="relative hidden overflow-hidden border-r border-line bg-surface xl:block">
         <div className="reel-mask absolute inset-0 grid -rotate-6 scale-125 grid-cols-3 gap-4 px-8">
           <PosterColumn items={POSTERS.slice(0, 4)} className="animate-reel-up" />
           <PosterColumn items={POSTERS.slice(4, 8)} className="animate-reel-down mt-10" />
@@ -502,22 +557,55 @@ export default function LoginPage() {
             Tell us the mood. We’ll pick tonight’s movie.
           </p>
           <p className="mt-3 max-w-sm text-sm text-zinc-400">
-            AI recommendations that learn from what you actually finish watching.
+            Smart recommendations that learn from what you actually finish watching.
           </p>
         </div>
       </section>
 
-      {/* Right: auth form */}
-      <section className="relative flex flex-col px-6 py-8 sm:px-12">
-        <header className="animate-rise flex items-center gap-2">
-          <span className="text-xl font-black tracking-tighter text-brand">ADICINEMAS</span>
-          <span className="rounded-md border border-line bg-white/5 px-1.5 py-0.5 text-[10px] font-semibold text-zinc-300">
-            AI
-          </span>
+      {/* Right (or Centered Glass Card on mobile / tablet / 1024px): auth form */}
+      <section className="relative z-10 flex flex-col px-4 py-6 sm:px-8 lg:px-12">
+        <header className="animate-rise flex items-center justify-between gap-3">
+          <button
+            type="button"
+            onClick={() => router.push('/')}
+            className="flex items-center gap-2 cursor-pointer group"
+          >
+            <span className="text-xl sm:text-2xl font-black tracking-tighter text-brand group-hover:brightness-110 transition">
+              ADICINEMAS
+            </span>
+          </button>
+          <button
+            type="button"
+            onClick={() => router.push('/')}
+            className="rounded-full border border-white/15 bg-white/10 hover:bg-white/20 px-3 py-1 text-[11px] font-semibold text-zinc-200 transition cursor-pointer"
+          >
+            ← Back to Home
+          </button>
         </header>
 
-        <div className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center py-10">
-          <div className="animate-rise" style={{ animationDelay: '80ms' }}>
+        {/* Compact Showcase Strip for <=1024px / mobile & tablet */}
+        <div className="xl:hidden mt-6 mx-auto w-full max-w-md space-y-2 animate-rise">
+          <p className="text-center text-xs font-semibold text-zinc-300">
+            Tell us your mood. Stream across all your devices.
+          </p>
+          <div className="flex items-center justify-center gap-2 flex-wrap">
+            {POSTERS.slice(0, 4).map((p) => (
+              <div
+                key={p.t}
+                className={`rounded-xl bg-gradient-to-br ${p.c} border border-white/15 px-3 py-1.5 text-left shadow-lg`}
+              >
+                <p className="text-[9px] uppercase tracking-wider text-white/70">{p.g}</p>
+                <p className="text-[11px] font-bold text-white leading-tight">{p.t}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <div className="mx-auto flex w-full max-w-md xl:max-w-sm flex-1 flex-col justify-center py-6 sm:py-8">
+          <div
+            className="animate-rise rounded-3xl border border-white/15 bg-zinc-950/80 backdrop-blur-2xl p-6 sm:p-8 shadow-2xl xl:rounded-none xl:border-0 xl:bg-transparent xl:backdrop-blur-none xl:p-0 xl:shadow-none"
+            style={{ animationDelay: '80ms' }}
+          >
             <div className="mb-8 flex rounded-xl border border-line bg-surface p-1">
               <button type="button" aria-pressed={!isRegister} onClick={() => switchMode(false)} className={tab(!isRegister)}>
                 Sign in
@@ -657,8 +745,28 @@ export default function LoginPage() {
               </button>
             </p>
           </div>
+
+          <div className="xl:hidden mt-6 flex flex-wrap items-center justify-center gap-2 text-[11px] text-zinc-400">
+            <span className="px-2.5 py-1 rounded-full bg-white/5 border border-white/10">✦ Smart Mood Picks</span>
+            <span className="px-2.5 py-1 rounded-full bg-white/5 border border-white/10">Kids & Multi-Profile</span>
+            <span className="px-2.5 py-1 rounded-full bg-white/5 border border-white/10">Cross-Device Sync</span>
+          </div>
         </div>
       </section>
     </main>
+  );
+}
+
+export default function LoginPage() {
+  return (
+    <Suspense
+      fallback={
+        <main className="min-h-screen bg-ink text-white flex items-center justify-center">
+          <div className="w-8 h-8 rounded-full border-2 border-white/15 border-t-red-600 animate-spin" />
+        </main>
+      }
+    >
+      <LoginContent />
+    </Suspense>
   );
 }

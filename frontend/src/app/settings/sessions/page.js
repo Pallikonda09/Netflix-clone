@@ -76,8 +76,8 @@ export default function ManageSessionsPage() {
     localStorage.removeItem('user');
     localStorage.removeItem('activeProfileId');
     queueToast('Your session ended. Please sign in again.', 'info', 'Signed Out');
-    router.replace('/login');
-  }, [router]);
+    window.location.replace('/login');
+  }, []);
 
   const fetchSessions = useCallback(
     async (authToken) => {
