@@ -23,9 +23,19 @@ const signAuthToken = (user, sessionId) =>
     { expiresIn: `${SESSION_DAYS}d` }
   );
 
-// Check if User model already has a pre-save password hash hook to avoid double hashing
-const hasPreSavePasswordHook = () =>
-  Boolean(User.schema?.s?.hooks?._pres?.get('save')?.length);
+// Verify password against bcrypt hash (and auto-migrate any legacy unhashed record)
+const verifyAndMigratePassword = async (user, plainPassword) => {
+  if (!user?.password || !plainPassword) return false;
+  if (/^\$2[aby]\$/.test(user.password)) {
+    return bcrypt.compare(plainPassword, user.password);
+  }
+  if (user.password === plainPassword) {
+    user.password = await bcrypt.hash(plainPassword, 10);
+    await user.save();
+    return true;
+  }
+  return false;
+};
 
 // POST /api/auth/register
 export const registerUser = async (req, res) => {
@@ -42,9 +52,7 @@ export const registerUser = async (req, res) => {
       return res.status(400).json({ message: 'Email is already registered' });
     }
 
-    const passwordToSave = hasPreSavePasswordHook()
-      ? password
-      : await bcrypt.hash(password, 10);
+    const passwordToSave = await bcrypt.hash(password, 10);
 
     const user = await User.create({
       name: name.trim(),
@@ -111,10 +119,7 @@ export const loginUser = async (req, res) => {
       return res.status(401).json({ message: 'Invalid email or password' });
     }
 
-    const isMatch =
-      typeof user.matchPassword === 'function'
-        ? await user.matchPassword(password)
-        : await bcrypt.compare(password, user.password);
+    const isMatch = await verifyAndMigratePassword(user, password);
 
     if (!isMatch) {
       await LoginAttempt.create({ email: normalizedEmail, ipAddress: device.ipAddress });
@@ -202,18 +207,13 @@ export const changePassword = async (req, res) => {
     }
 
     const user = await User.findById(req.user._id);
-    const isMatch =
-      typeof user.matchPassword === 'function'
-        ? await user.matchPassword(currentPassword)
-        : await bcrypt.compare(currentPassword, user.password);
+    const isMatch = await verifyAndMigratePassword(user, currentPassword);
 
     if (!isMatch) {
       return res.status(401).json({ message: 'Current password is incorrect' });
     }
 
-    user.password = hasPreSavePasswordHook()
-      ? newPassword
-      : await bcrypt.hash(newPassword, 10);
+    user.password = await bcrypt.hash(newPassword, 10);
     await user.save();
 
     // Revoke all other active sessions for account safety

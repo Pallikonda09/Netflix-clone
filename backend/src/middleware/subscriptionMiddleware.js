@@ -38,7 +38,8 @@ export const verifyPlaybackEntitlement = async ({ user, isPremiumContent = false
     sub.status === 'active' &&
     (!sub.currentPeriodEnd || new Date(sub.currentPeriodEnd) >= new Date());
 
-  const strictMode = process.env.ENFORCE_SUBSCRIPTION === 'true';
+  // Enforce active subscription for all non-admin users by default (set ENFORCE_SUBSCRIPTION=false to disable)
+  const strictMode = process.env.ENFORCE_SUBSCRIPTION !== 'false';
 
   if (!hasActiveSub && (strictMode || isPremiumContent)) {
     return {
