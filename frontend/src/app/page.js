@@ -13,6 +13,7 @@ import { HeroSkeleton, RowSkeleton, GridSkeleton } from '../components/ui/Skelet
 import MovieDetailModal from '../components/MovieDetailModal';
 import VideoPlayer from '../components/VideoPlayer';
 import SeriesModal from '../components/SeriesModal.js';
+import PublicHomeShowcase from '../components/PublicHomeShowcase';
 
 const MATURITY_ORDER = ['G', 'PG', 'PG-13', 'R', 'NC-17'];
 
@@ -37,6 +38,7 @@ export default function BrowsePage() {
   const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000';
 
   const [token, setToken] = useState(null);
+  const [authChecked, setAuthChecked] = useState(false);
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
 
@@ -218,7 +220,7 @@ export default function BrowsePage() {
         setForYouPage(data.page || page);
         setForYouHasMore(Boolean(data.hasMore));
       } catch (err) {
-        const msg = err.message || 'Failed to load AI picks';
+        const msg = err.message || 'Failed to load personalized picks';
         setForYouError(msg);
         globalToast.error(msg);
       } finally {
@@ -363,11 +365,12 @@ export default function BrowsePage() {
       const storedUser = localStorage.getItem('user');
 
       if (!storedToken) {
-        router.replace('/login');
+        setAuthChecked(true);
         return;
       }
 
       setToken(storedToken);
+      setAuthChecked(true);
       if (storedUser) {
         try {
           setUser(JSON.parse(storedUser));
@@ -630,7 +633,7 @@ export default function BrowsePage() {
     localStorage.removeItem('user');
     localStorage.removeItem('activeProfileId');
     queueToast('Signed out successfully.', 'info', 'Signed Out');
-    router.replace('/login');
+    window.location.replace('/');
   };
 
   // Enforce profile maturity filter
@@ -720,12 +723,22 @@ export default function BrowsePage() {
     return () => clearInterval(interval);
   }, [activeTab, heroItems.length, heroPaused, visibleAiMatches]);
 
-  if (!token) return null;
+  if (!authChecked) {
+    return (
+      <div className="min-h-screen bg-ink text-white flex items-center justify-center">
+        <div className="w-8 h-8 rounded-full border-2 border-white/15 border-t-red-600 animate-spin" />
+      </div>
+    );
+  }
+
+  if (!token) {
+    return <PublicHomeShowcase />;
+  }
 
   const isSearchMode = visibleAiMatches !== null;
 
   return (
-    <div className="min-h-screen bg-ink text-white pb-24">
+    <div className="min-h-screen bg-ink text-white flex flex-col">
       <Navbar
         activeTab={activeTab}
         onSelectTab={(tab) => {
@@ -752,7 +765,7 @@ export default function BrowsePage() {
         searching={searchingMood}
       />
 
-      <main className="max-w-[1440px] mx-auto px-4 sm:px-8 lg:px-12 pt-5 space-y-10">
+      <main className="flex-1 w-full max-w-[1440px] mx-auto px-4 sm:px-8 lg:px-12 pt-5 pb-16 space-y-10">
         {/* Cinematic Hero Billboard (Home tab when not searching) */}
         {activeTab === 'home' && !isSearchMode && currentHero && (
           <section
@@ -895,7 +908,7 @@ export default function BrowsePage() {
                   setMoodQuery(e.target.value);
                   if (!e.target.value.trim()) setAiMatches(null);
                 }}
-                placeholder="Tell AdiCinemas AI your mood (e.g., mind-bending space thriller, cozy family movie)..."
+                placeholder="Tell AdiCinemas your mood (e.g., mind-bending space thriller, cozy family movie)..."
                 className="w-full pl-9 pr-4 py-3 rounded-xl bg-zinc-950/90 border border-white/10 text-sm text-white placeholder:text-zinc-500 focus:outline-none focus:border-red-500"
               />
             </div>
@@ -906,7 +919,7 @@ export default function BrowsePage() {
                 disabled={searchingMood}
                 className="flex-1 sm:flex-initial px-6 py-3 rounded-xl bg-red-600 hover:bg-red-500 text-sm font-bold text-white shadow-lg shadow-red-600/20 transition cursor-pointer disabled:opacity-50"
               >
-                {searchingMood ? 'Thinking...' : 'AI Mood Search'}
+                {searchingMood ? 'Finding Picks...' : 'Mood Search'}
               </button>
 
               {isSearchMode && (
@@ -947,7 +960,7 @@ export default function BrowsePage() {
           <section className="rounded-3xl bg-surface border border-white/10 p-8 sm:p-10 text-center space-y-4">
             <h2 className="text-xl font-bold">Your streaming catalog is empty</h2>
             <p className="text-sm text-zinc-400 max-w-md mx-auto">
-              Load the built-in sample movies and multi-season TV series to preview playback, AI search, and Continue Watching.
+              Load the built-in sample movies and multi-season TV series to preview playback, mood search, and Continue Watching.
             </p>
             <button
               type="button"
@@ -966,7 +979,7 @@ export default function BrowsePage() {
             <div className="flex items-center justify-between">
               <div>
                 <h2 className="text-xl font-bold">
-                  AI Recommendations ({visibleAiMatches.length})
+                  Recommended for You ({visibleAiMatches.length})
                 </h2>
                 <p className="text-xs text-zinc-400 mt-0.5">
                   Matched across movies & TV series for &ldquo;{moodQuery}&rdquo;
@@ -1179,7 +1192,7 @@ export default function BrowsePage() {
                       ? `Because You Watched ${forYouBasis[0]}`
                       : `Top Picks for ${activeProfile?.name}`
                   }
-                  badge="AI Curated"
+                  badge="Curated"
                   action={
                     forYouHasMore ? (
                       <button
@@ -1388,6 +1401,165 @@ export default function BrowsePage() {
           </div>
         )}
       </main>
+
+      {/* Footer Section */}
+      <footer className="border-t border-white/10 bg-zinc-950/80 backdrop-blur-md">
+        <div className="max-w-[1440px] mx-auto px-4 sm:px-8 lg:px-12 py-10 sm:py-12 space-y-8">
+          <div className="grid grid-cols-1 md:grid-cols-[1.4fr_1fr_1fr_1fr] gap-8">
+            {/* Brand Summary */}
+            <div className="space-y-3">
+              <div className="flex items-center gap-2.5">
+                <span className="text-xl font-black tracking-tighter bg-gradient-to-r from-red-600 via-red-500 to-rose-400 bg-clip-text text-transparent">
+                  ADICINEMAS
+                </span>
+                <span className="rounded-md border border-white/10 bg-white/5 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-zinc-400">
+                  Streaming
+                </span>
+              </div>
+              <p className="text-xs text-zinc-400 leading-relaxed max-w-sm">
+                Personalized curated cinema, multi-season TV series, cross-device playback sync,
+                and multi-profile streaming built for every screen.
+              </p>
+              {activeProfile && (
+                <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-surface border border-white/10 text-[11px] text-zinc-300">
+                  <span
+                    className={`w-2 h-2 rounded-full ${
+                      activeProfile.isKidsProfile ? 'bg-amber-400' : 'bg-emerald-400'
+                    }`}
+                  />
+                  <span>
+                    Active Profile: <strong className="text-white">{activeProfile.name}</strong>
+                    {activeProfile.isKidsProfile ? ' (Kids G/PG)' : ''}
+                  </span>
+                </div>
+              )}
+            </div>
+
+            {/* Browse Links */}
+            <div className="space-y-3">
+              <h3 className="text-xs font-bold uppercase tracking-wider text-zinc-300">
+                Explore
+              </h3>
+              <ul className="space-y-2 text-xs text-zinc-400">
+                {[
+                  { id: 'home', label: 'Home' },
+                  { id: 'movies', label: 'Movies' },
+                  { id: 'series', label: 'TV Series' },
+                  { id: 'mylist', label: 'My List' },
+                ].map((nav) => (
+                  <li key={nav.id}>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setAiMatches(null);
+                        setMoodQuery('');
+                        setActiveTab(nav.id);
+                        window.scrollTo({ top: 0, behavior: 'smooth' });
+                      }}
+                      className="hover:text-white transition cursor-pointer"
+                    >
+                      {nav.label}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            {/* Account & Security Links */}
+            <div className="space-y-3">
+              <h3 className="text-xs font-bold uppercase tracking-wider text-zinc-300">
+                Account & Plans
+              </h3>
+              <ul className="space-y-2 text-xs text-zinc-400">
+                <li>
+                  <button
+                    type="button"
+                    onClick={() => router.push('/billing')}
+                    className="hover:text-white transition cursor-pointer"
+                  >
+                    Subscription & Billing
+                  </button>
+                </li>
+                <li>
+                  <button
+                    type="button"
+                    onClick={() => router.push('/settings/sessions')}
+                    className="hover:text-white transition cursor-pointer"
+                  >
+                    Manage Devices & Sessions
+                  </button>
+                </li>
+                <li>
+                  <button
+                    type="button"
+                    onClick={() => setShowAddProfileModal(true)}
+                    className="hover:text-white transition cursor-pointer"
+                  >
+                    Add New Profile
+                  </button>
+                </li>
+                {user?.role === 'admin' && (
+                  <>
+                    <li>
+                      <button
+                        type="button"
+                        onClick={() => router.push('/admin')}
+                        className="text-red-400 hover:text-red-300 font-semibold transition cursor-pointer"
+                      >
+                        Admin Console
+                      </button>
+                    </li>
+                    <li>
+                      <button
+                        type="button"
+                        onClick={() => router.push('/admin/series')}
+                        className="text-amber-300 hover:text-amber-200 font-semibold transition cursor-pointer"
+                      >
+                        TV Series Studio
+                      </button>
+                    </li>
+                  </>
+                )}
+              </ul>
+            </div>
+
+            {/* Quick Moods */}
+            <div className="space-y-3">
+              <h3 className="text-xs font-bold uppercase tracking-wider text-zinc-300">
+                Quick Moods
+              </h3>
+              <ul className="space-y-2 text-xs text-zinc-400">
+                {MOOD_PRESETS.slice(0, 4).map((preset) => (
+                  <li key={preset}>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMoodQuery(preset);
+                        runMoodSearch(preset);
+                        window.scrollTo({ top: 0, behavior: 'smooth' });
+                      }}
+                      className="hover:text-white transition cursor-pointer text-left"
+                    >
+                      ✦ {preset}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
+
+          <div className="pt-6 border-t border-white/10 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-[11px] text-zinc-500">
+            <p>© AdiCinemas Streaming Platform. Built with Next.js, Express & MongoDB.</p>
+            <div className="flex flex-wrap items-center gap-3">
+              <span>HTTP 206 Range Streaming</span>
+              <span>•</span>
+              <span>HMAC Verified Billing</span>
+              <span>•</span>
+              <span>Device Session Protection</span>
+            </div>
+          </div>
+        </div>
+      </footer>
 
       {/* Add Profile Modal */}
       {showAddProfileModal && (

@@ -15,8 +15,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata = {
-  title: "Netflix",
-  description: "Stream movies and TV shows",
+  title: "AdiCinemas — Streaming Platform",
+  description: "Curated movies, multi-season TV series, cross-device sync, and multi-profile streaming.",
 };
 
 export default function RootLayout({ children }) {

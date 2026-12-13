@@ -20,7 +20,7 @@ const DEFAULT_PLANS = [
     interval: 'monthly',
     maxQuality: '720p',
     maxConcurrentDevices: 1,
-    features: ['720p HD Streaming', '1 Simultaneous Device', 'Movies & TV Series', 'AI Mood Search'],
+    features: ['720p HD Streaming', '1 Simultaneous Device', 'Movies & TV Series', 'Smart Mood Search'],
     isPopular: false,
   },
   {
@@ -32,7 +32,7 @@ const DEFAULT_PLANS = [
     interval: 'monthly',
     maxQuality: '1080p',
     maxConcurrentDevices: 2,
-    features: ['1080p Full HD Streaming', '2 Simultaneous Devices', 'Movies & TV Series', 'AI Personalized Picks'],
+    features: ['1080p Full HD Streaming', '2 Simultaneous Devices', 'Movies & TV Series', 'Personalized Picks'],
     isPopular: true,
   },
   {
@@ -44,7 +44,7 @@ const DEFAULT_PLANS = [
     interval: 'monthly',
     maxQuality: '4K',
     maxConcurrentDevices: 4,
-    features: ['4K Ultra HD + HDR', '4 Simultaneous Devices', 'Priority AI Recommendations', 'All Movies & Series'],
+    features: ['4K Ultra HD + HDR', '4 Simultaneous Devices', 'Priority Recommendations', 'All Movies & Series'],
     isPopular: false,
   },
 ];

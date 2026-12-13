@@ -328,7 +328,7 @@ export const rankWithGroq = async ({ catalog, promptInstruction }) => {
       if (!key || aiMap.has(String(key))) return;
       aiMap.set(String(key), {
         rank: idx,
-        reason: typeof entry === 'object' && entry?.reason ? entry.reason : 'AI Top Match',
+        reason: typeof entry === 'object' && entry?.reason ? entry.reason : 'Top Match',
       });
     });
 

@@ -145,7 +145,7 @@ export default function MovieDetailModal({
           {onSubmitFeedback && (
             <div className="pt-4 border-t border-white/10 space-y-2.5">
               <p className="text-xs font-bold uppercase tracking-wider text-zinc-500">
-                Tune Your AI Recommendations
+                Tune Your Recommendations
               </p>
               <div className="flex flex-wrap gap-2">
                 {FEEDBACK_BUTTONS.map((btn) => {

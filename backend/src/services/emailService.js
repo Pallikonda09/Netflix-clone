@@ -115,7 +115,7 @@ export const sendWelcomeEmail = async (user) => {
         Welcome to <strong>${APP_NAME}</strong>! Your account is active and ready for streaming across your devices.
       </p>
       <p style="margin:0;">
-        Create Regular or Kids profiles, pick up right where you paused on any device, and explore AI-curated recommendations tailored to your mood.
+        Create Regular or Kids profiles, pick up right where you paused on any device, and explore personalized recommendations tailored to your mood.
       </p>
     `,
     ctaText: 'Start Watching Now',
